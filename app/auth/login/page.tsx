@@ -1,7 +1,6 @@
 "use client"
 
 import type React from "react"
-
 import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -11,6 +10,8 @@ import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { FlaskRoundIcon as Flask, AlertCircle } from "lucide-react"
+import { verifyUserCredentials } from "@/lib/db"
+import Cookies from "js-cookie" // Import js-cookie
 
 export default function LoginPage() {
   const router = useRouter()
@@ -25,28 +26,18 @@ export default function LoginPage() {
     setError(null)
 
     try {
-      // Simulate authentication
-      await new Promise((resolve) => setTimeout(resolve, 1500))
+      const user = await verifyUserCredentials(email, password)
 
-      // For demo purposes, accept any non-empty credentials
-      if (email && password) {
-        // Store auth state in localStorage for demo
-        localStorage.setItem("isAuthenticated", "true")
-        localStorage.setItem("user", JSON.stringify({ email }))
-
-        // Also set a cookie so the server-side middleware recognizes the session.
-        // This is a demo-friendly, non-httpOnly cookie. In production use secure, httpOnly cookies.
-        try {
-          document.cookie = `isAuthenticated=true; path=/; max-age=${60 * 60 * 24 * 7}` // 7 days
-        } catch (e) {
-          // ignore (server-side rendering environments won't have document)
-        }
-
+      if (user) {
+        Cookies.set("isAuthenticated", "true", { expires: 7 }) // Set cookie for 7 days
+        Cookies.set("userId", user.id, { expires: 7 }) // Store user ID
+        Cookies.set("userName", user.name || user.email, { expires: 7 }) // Store user name/email
         router.push("/dashboard")
       } else {
-        setError("Please enter both email and password")
+        setError("Invalid email or password.")
       }
     } catch (err) {
+      console.error("Login error:", err)
       setError("Authentication failed. Please try again.")
     } finally {
       setIsLoading(false)

@@ -1,7 +1,6 @@
 "use client"
 
 import type React from "react"
-
 import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -12,6 +11,8 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Checkbox } from "@/components/ui/checkbox"
 import { FlaskRoundIcon as Flask, AlertCircle } from "lucide-react"
+import { createUser } from "@/lib/db"
+import Cookies from "js-cookie" // Import js-cookie
 
 export default function RegisterPage() {
   const router = useRouter()
@@ -52,15 +53,18 @@ export default function RegisterPage() {
     }
 
     try {
-      // Simulate registration
-      await new Promise((resolve) => setTimeout(resolve, 1500))
+      const newUser = await createUser(formData.name, formData.email, formData.password)
 
-      // For demo purposes, consider registration successful
-      localStorage.setItem("isAuthenticated", "true")
-      localStorage.setItem("user", JSON.stringify({ email: formData.email, name: formData.name }))
-
-      router.push("/dashboard")
+      if (newUser) {
+        Cookies.set("isAuthenticated", "true", { expires: 7 }) // Set cookie for 7 days
+        Cookies.set("userId", newUser.id, { expires: 7 }) // Store user ID
+        Cookies.set("userName", newUser.name || newUser.email, { expires: 7 }) // Store user name/email
+        router.push("/dashboard")
+      } else {
+        setError("Registration failed. User with this email might already exist.")
+      }
     } catch (err) {
+      console.error("Registration error:", err)
       setError("Registration failed. Please try again.")
     } finally {
       setIsLoading(false)

@@ -8,37 +8,55 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import { FlaskRoundIcon as Flask, ArrowLeft, FileText, ExternalLink } from "lucide-react"
-import { getAnalysesByUserId } from "@/lib/db"
+import { getAnalysesByUserId, getUserById, type Analysis, type User } from "@/lib/db" // Import Analysis and User types
+import Cookies from "js-cookie" // Import js-cookie
 
 export default function HistoryPage() {
   const router = useRouter()
-  const [user, setUser] = useState<{ email: string; name?: string } | null>(null)
-  const [analyses, setAnalyses] = useState<any[]>([])
+  const [user, setUser] = useState<User | null>(null)
+  const [analyses, setAnalyses] = useState<Analysis[]>([]) // Use Analysis type
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    const checkAuth = () => {
-      const isAuth = localStorage.getItem("isAuthenticated") === "true"
-      if (!isAuth) {
+    const checkAuthAndFetchData = async () => {
+      const userId = Cookies.get("userId")
+      if (!userId) {
         router.push("/auth/login")
         return
       }
 
-      const userData = localStorage.getItem("user")
-      if (userData) {
-        const parsedUser = JSON.parse(userData)
-        setUser(parsedUser)
-
-        // Fetch user's analyses
-        const userAnalyses = getAnalysesByUserId(parsedUser.email)
-        setAnalyses(userAnalyses)
+      try {
+        const fetchedUser = await getUserById(userId)
+        if (fetchedUser) {
+          setUser(fetchedUser)
+          const userAnalyses = await getAnalysesByUserId(fetchedUser.id) // Use fetchedUser.id
+          setAnalyses(userAnalyses)
+        } else {
+          Cookies.remove("isAuthenticated")
+          Cookies.remove("userId")
+          Cookies.remove("userName")
+          router.push("/auth/login")
+        }
+      } catch (error) {
+        console.error("Failed to fetch user or analyses:", error)
+        Cookies.remove("isAuthenticated")
+        Cookies.remove("userId")
+        Cookies.remove("userName")
+        router.push("/auth/login")
+      } finally {
+        setLoading(false)
       }
     }
 
-    checkAuth()
+    checkAuthAndFetchData()
   }, [router])
 
+  if (loading) {
+    return <div className="flex justify-center items-center h-screen">Loading analysis history...</div>
+  }
+
   if (!user) {
-    return <div className="flex justify-center items-center h-screen">Loading...</div>
+    return null // Should be redirected by now
   }
 
   return (
@@ -95,8 +113,8 @@ export default function HistoryPage() {
                     <TableBody>
                       {analyses.map((analysis) => (
                         <TableRow key={analysis.id}>
-                          <TableCell className="font-medium">{analysis.fileName}</TableCell>
-                          <TableCell>{new Date(analysis.uploadDate).toLocaleDateString()}</TableCell>
+                          <TableCell className="font-medium">{analysis.file_name}</TableCell>
+                          <TableCell>{new Date(analysis.upload_date).toLocaleDateString()}</TableCell>
                           <TableCell>
                             <Badge
                               variant={
@@ -113,10 +131,10 @@ export default function HistoryPage() {
                             </Badge>
                           </TableCell>
                           <TableCell>
-                            {analysis.status === "completed" && analysis.results ? (
+                            {analysis.status === "completed" && analysis.variants_detected !== null ? (
                               <div className="text-sm">
-                                <p>{analysis.results.variantsDetected} variants</p>
-                                <p>{analysis.results.abnormalitiesFound} abnormalities</p>
+                                <p>{analysis.variants_detected} variants</p>
+                                <p>{analysis.abnormalities_found} abnormalities</p>
                               </div>
                             ) : (
                               <span className="text-muted-foreground text-sm">-</span>

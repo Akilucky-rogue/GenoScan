@@ -14,6 +14,8 @@ import {
   User,
   LogOut,
 } from "lucide-react"
+import Cookies from "js-cookie" // Import js-cookie
+import { useEffect, useState } from "react"
 
 import {
   Sidebar,
@@ -33,11 +35,17 @@ import {
 
 export function AppSidebar() {
   const pathname = usePathname()
+  const [userName, setUserName] = useState<string | null>(null)
+
+  useEffect(() => {
+    setUserName(Cookies.get("userName") || null)
+  }, [])
 
   const handleLogout = () => {
-    localStorage.removeItem("isAuthenticated")
-    localStorage.removeItem("user")
-    window.location.href = "/auth/login"
+    Cookies.remove("isAuthenticated")
+    Cookies.remove("userId")
+    Cookies.remove("userName")
+    window.location.href = "/auth/login" // Redirect to login page
   }
 
   const navItems = [
@@ -133,7 +141,7 @@ export function AppSidebar() {
             <SidebarMenuButton asChild>
               <Link href="/dashboard/profile">
                 <User className="h-4 w-4" />
-                <span>Profile</span>
+                <span>{userName || "Profile"}</span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>

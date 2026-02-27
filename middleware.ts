@@ -2,10 +2,9 @@ import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 
 export function middleware(request: NextRequest) {
-  // This is a simplified middleware for demo purposes
-  // In a real application, you would verify JWT tokens or session cookies
+  const userId = request.cookies.get("userId")?.value // Read userId from cookie
+  const isAuthenticated = !!userId // Check if userId exists
 
-  const isAuthenticated = request.cookies.get("isAuthenticated")?.value === "true"
   const isAuthPage = request.nextUrl.pathname.startsWith("/auth")
 
   // If the user is not authenticated and trying to access a protected route

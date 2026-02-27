@@ -13,8 +13,7 @@ import { EnhancedDnaVisualizer } from "@/components/enhanced-dna-visualizer"
 import { VariantViewer } from "@/components/variant-viewer"
 import { MolecularViewer } from "@/components/molecular-viewer"
 import { TherapeuticSuggestions } from "@/components/therapeutic-suggestions"
-import { VariantUploader } from "@/components/variant-uploader"
-import { getAnalysisById } from "@/lib/db"
+import { getAnalysisById, type Analysis } from "@/lib/db" // Import Analysis type
 import { blastService, variantService, therapeuticService } from "@/lib/api-services"
 
 export default function AnalysisDetailPage() {
@@ -22,7 +21,7 @@ export default function AnalysisDetailPage() {
   const params = useParams()
   const analysisId = params.id as string
 
-  const [analysis, setAnalysis] = useState<any>(null)
+  const [analysis, setAnalysis] = useState<Analysis | null>(null) // Use Analysis type
   const [loading, setLoading] = useState(true)
   const [activeTab, setActiveTab] = useState("overview")
   const [blastResults, setBlastResults] = useState<any>(null)
@@ -34,7 +33,7 @@ export default function AnalysisDetailPage() {
       setLoading(true)
 
       // Get analysis from database
-      const analysisData = getAnalysisById(analysisId)
+      const analysisData = await getAnalysisById(analysisId) // Await the DB call
 
       if (!analysisData) {
         router.push("/dashboard")
@@ -45,12 +44,12 @@ export default function AnalysisDetailPage() {
 
       // Fetch additional data from APIs
       try {
-        // Mock sequence for BLAST search
+        // Mock sequence for BLAST search (using a placeholder as actual file content isn't stored in DB)
         const mockSequence = "ATGCTAGCTAGCTAGCTAGCTAGCTAGCTAGCTAGCTAGCTAGCTAGCTAGCTAGCTAGCTAGCTAG"
         const blastData = await blastService.searchSequence(mockSequence)
         setBlastResults(blastData)
 
-        // Mock variants for analysis
+        // Mock variants for analysis (as actual variants aren't stored in DB yet)
         const mockVariants = [
           { id: "var1", position: 123, ref: "A", alt: "G" },
           { id: "var2", position: 456, ref: "C", alt: "T" },
@@ -59,9 +58,9 @@ export default function AnalysisDetailPage() {
         const variantData = await variantService.analyzeVariants(mockVariants)
         setVariantResults(variantData)
 
-  // Get therapeutic suggestions
-  const therapeuticData = await therapeuticService.getSuggestions(variantData)
-  setTherapeuticResults(therapeuticData)
+        // Get therapeutic suggestions
+        const therapeuticData = await therapeuticService.getSuggestions(variantData)
+        setTherapeuticResults(therapeuticData)
       } catch (error) {
         console.error("Error fetching API data:", error)
       }
@@ -120,22 +119,22 @@ export default function AnalysisDetailPage() {
         <CardHeader className="pb-3">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
             <div>
-              <CardTitle>{analysis.fileName}</CardTitle>
+              <CardTitle>{analysis.file_name}</CardTitle>
               <CardDescription>
-                Uploaded on {new Date(analysis.uploadDate).toLocaleDateString()} •{analysis.fileType.toUpperCase()} file
-                •{(analysis.fileSize / 1024).toFixed(2)} KB
+                Uploaded on {new Date(analysis.upload_date).toLocaleDateString()} •{analysis.file_type.toUpperCase()}{" "}
+                file •{(analysis.file_size / 1024).toFixed(2)} KB
               </CardDescription>
             </div>
             <div className="flex flex-col gap-1 text-sm">
               <div className="flex items-center gap-2">
                 <Badge variant="outline" className="text-xs">
-                  {analysis.results?.variantsDetected || 0} variants detected
+                  {analysis.variants_detected || 0} variants detected
                 </Badge>
                 <Badge variant="outline" className="text-xs">
-                  {analysis.results?.abnormalitiesFound || 0} abnormalities
+                  {analysis.abnormalities_found || 0} abnormalities
                 </Badge>
                 <Badge variant="outline" className="text-xs">
-                  {analysis.results?.therapeuticSuggestions || 0} therapeutic suggestions
+                  {analysis.therapeutic_suggestions_count || 0} therapeutic suggestions
                 </Badge>
               </div>
             </div>
@@ -238,38 +237,7 @@ export default function AnalysisDetailPage() {
             </TabsContent>
 
             <TabsContent value="therapeutics" className="p-4 pt-6">
-              <div className="space-y-4">
-                <VariantUploader
-                  onUpload={async (variants, sequence) => {
-                    // If variants parsed, post to suggestions; otherwise update sequence
-                    if (variants && variants.length) {
-                      setLoading(true)
-                      try {
-                        const res = await fetch('/api/suggestions', {
-                          method: 'POST',
-                          headers: { 'Content-Type': 'application/json' },
-                          body: JSON.stringify({ variants }),
-                        })
-                        const data = await res.json()
-                        if (data?.ok) {
-                          setTherapeuticResults(data.suggestions)
-                          setVariantResults(data.suggestions.enrichedVariants)
-                        }
-                      } catch (err) {
-                        console.error(err)
-                      } finally {
-                        setLoading(false)
-                      }
-                    }
-                    if (sequence) {
-                      // update visualizer sequence
-                      setAnalysis((a: any) => ({ ...a, sequenceData: sequence }))
-                    }
-                  }}
-                />
-
-                <TherapeuticSuggestions variants={variantResults} />
-              </div>
+              <TherapeuticSuggestions />
 
               <div className="mt-6">
                 <Card>

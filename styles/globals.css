@@ -2,10 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-body {
-  font-family: Arial, Helvetica, sans-serif;
-}
-
 @layer utilities {
   .text-balance {
     text-wrap: balance;
@@ -14,6 +10,8 @@ body {
 
 @layer base {
   :root {
+    --font-sans: var(--font-geist-sans);
+    --font-mono: var(--font-geist-mono);
     --background: 0 0% 100%;
     --foreground: 0 0% 3.9%;
     --card: 0 0% 100%;
@@ -42,15 +40,6 @@ body {
     --sidebar-background: 0 0% 98%;
     --sidebar-foreground: 240 5.3% 26.1%;
     --sidebar-primary: 240 5.9% 10%;
-  /* Small helper for the uploader progress bar: width controlled via data-progress attr */
-  .progress-bar {
-    width: 0%;
-  }
-  .progress-bar[data-progress] {
-    /* use attribute selector and inline CSS variable is not available in plain CSS here,
-       so we'll set width via a small inline style update in the component when mounted.
-       The CSS rule allows fallback visuals. */
-  }
     --sidebar-primary-foreground: 0 0% 98%;
     --sidebar-accent: 240 4.8% 95.9%;
     --sidebar-accent-foreground: 240 5.9% 10%;
